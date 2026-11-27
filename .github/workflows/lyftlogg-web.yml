@@ -1,0 +1,33 @@
+name: Lyftlogg Web build
+
+'on':
+  push:
+    branches: [lyftlogg-web-test]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: lyftlogg-web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Smoke test without production credentials
+        run: |
+          cp -r public .next/standalone/public
+          cp -r .next/static .next/standalone/.next/static
+          HOSTNAME=127.0.0.1 PORT=3100 node .next/standalone/server.js &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/ -o /tmp/lyftlogg.html
+          grep -q Lyftlogg /tmp/lyftlogg.html
+          curl -fsS http://127.0.0.1:3100/demos/incline_press.gif -o /dev/null

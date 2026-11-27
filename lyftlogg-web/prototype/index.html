@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lyftlogg Web - prototyp</title>
+  <link rel="stylesheet" href="../app/globals.css">
+  <style>
+    .proto-icon { width: 20px; height: 20px; display: inline-grid; place-items: center; font-weight: 900; }
+    .prototype-note { padding: 7px 10px; margin: 0 -18px; color: #43534e; background: #f1c75b; text-align: center; font-size: 11px; font-weight: 800; }
+    @media (max-width: 440px) { .prototype-note { margin: 0 -12px; } }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <p class="prototype-note">LOKAL PROTOTYP · INGEN RIKTIG DATA</p>
+    <header class="topbar">
+      <a class="brand" href="#top"><span class="brand-mark">L</span><span>LYFTLOGG</span></a>
+      <button class="profile-button" type="button"><span><small>Profil</small>Tobias</span><span class="proto-icon">◉</span></button>
+    </header>
+    <section class="workout-head" id="top">
+      <div><p class="eyebrow">Dagens träning</p><h1>Pass 1</h1><p>Bröst &amp; övre rygg</p></div>
+      <div class="timer"><span id="timer">00:00:00</span><button id="timerButton" type="button" aria-label="Starta pass">▶</button></div>
+    </section>
+    <nav class="day-switcher" aria-label="Välj träningspass">
+      <button class="active" type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button>
+    </nav>
+    <div class="progress-line"><span id="progress">0 av 4 övningar</span><span><span class="proto-icon">✓</span> Sparat lokalt</span></div>
+    <section class="exercise-list" id="exerciseList"></section>
+    <section class="finish-bar">
+      <div><span id="finishProgress">0/4 klara</span><strong id="finishTime">Passet väntar</strong></div>
+      <button id="saveButton" type="button" disabled><span class="proto-icon">▣</span> Spara pass</button>
+    </section>
+    <nav class="bottom-nav" aria-label="Huvudmeny">
+      <a class="active" href="#top"><span class="proto-icon">⌂</span><span>Idag</span></a>
+      <button type="button"><span class="proto-icon">☷</span><span>Program</span></button>
+      <button type="button"><span class="proto-icon">↗</span><span>Utveckling</span></button>
+      <button type="button"><span class="proto-icon">◴</span><span>Historik</span></button>
+    </nav>
+  </main>
+  <script>
+    const exercises = [
+      ["Lutande hantelpress", "4 set · 6-10 reps", 22, [8,8,8,8], "incline_press.gif", "Skulderblad bakåt och nedåt. Pressa i en mjuk båge."],
+      ["Nautilus lat pulldown", "3 set · 8-12 reps", 45, [10,10,10], "neutral_grip_pulldown.gif", "Dra armbågarna mot höften utan att luta långt bak."],
+      ["Bröststödd rodd", "3 set · 8-12 reps", 35, [10,10,10], "chest_supported_high_row.gif", "Håll bröstet i stödet och avsluta med armbågarna bakom kroppen."],
+      ["Sidolyft hantlar", "3 set · 12-20 reps", 7, [15,15,15], "lateral_raise.gif", "Låt armbågen leda och stanna strax under axelhöjd."]
+    ];
+    const list = document.querySelector("#exerciseList");
+    list.innerHTML = exercises.map((item, index) => `
+      <article class="exercise" data-exercise>
+        <div class="exercise-title"><span class="exercise-number">${String(index + 1).padStart(2,"0")}</span><div><h2>${item[0]}</h2><p>${item[1]}</p></div><button class="complete-button" type="button" aria-label="Markera som klar">✓</button></div>
+        <div class="exercise-controls">
+          <label class="stepper"><span>Vikt kg</span><div><button type="button">−</button><input value="${item[2]}" inputmode="decimal"><button type="button">+</button></div></label>
+          <div class="rep-grid">${item[3].map((rep, set) => `<label><span>Set ${set + 1}</span><input value="${rep}" inputmode="numeric"></label>`).join("")}</div>
+        </div>
+        <button class="technique-toggle" type="button"><span><span class="proto-icon">◉</span> Visa utförande</span><span>⌄</span></button>
+        <div class="technique-panel" hidden><img src="../public/demos/${item[4]}" alt="Utförande av ${item[0]}"><p>${item[5]}</p></div>
+      </article>`).join("");
+
+    function updateProgress() {
+      const count = document.querySelectorAll(".exercise-complete").length;
+      document.querySelector("#progress").textContent = `${count} av 4 övningar`;
+      document.querySelector("#finishProgress").textContent = `${count}/4 klara`;
+      document.querySelector("#saveButton").disabled = count === 0;
+    }
+    document.querySelectorAll(".complete-button").forEach(button => button.addEventListener("click", () => {
+      button.closest(".exercise").classList.toggle("exercise-complete"); updateProgress();
+    }));
+    document.querySelectorAll(".technique-toggle").forEach(button => button.addEventListener("click", () => {
+      const panel = button.nextElementSibling; panel.hidden = !panel.hidden;
+    }));
+    let started = null; let interval = null;
+    document.querySelector("#timerButton").addEventListener("click", event => {
+      if (started) { clearInterval(interval); started = null; event.currentTarget.textContent = "▶"; return; }
+      started = Date.now(); event.currentTarget.textContent = "Ⅱ";
+      interval = setInterval(() => {
+        const seconds = Math.floor((Date.now() - started) / 1000);
+        const value = new Date(seconds * 1000).toISOString().slice(11,19);
+        document.querySelector("#timer").textContent = value;
+        document.querySelector("#finishTime").textContent = value;
+      }, 1000);
+    });
+  </script>
+</body>
+</html>
